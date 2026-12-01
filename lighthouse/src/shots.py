@@ -259,7 +259,7 @@ add(90.30, 92.60, gallery, cam((0, (620, 1280, 1.4)), (2.3, (620, 1180, 1.6))),
     scene_kw=lambda t: dict(lit=0), res=1.6, size="MS", desc="葛铜站回灯室前，咬紧牙，从围裙兜里摸出一根火柴。")
 # ---------------- line 20: 他划亮一根火柴。
 add(92.60, 95.70, gallery, cam((0, (640, 1180, 1.9)), (3.1, (650, 1150, 2.2))),
-    actors=[A("ge", 300, 620, 1840, seed=17, expr=[(0, "neutral"), (1.05, "shock"), (1.4, "joy")], aR=[(0, .4)], fR=[(0, 2.1)], hR=[(0, "hold")],
+    actors=[A("ge", 300, 620, 1840, seed=17, expr=[(0, "neutral"), (1.05, "shock"), (1.4, "joy")], aR=[(0, -.35)], fR=[(0, -2.0), (1.0, -2.0), (1.05, -2.3)], hR=[(0, "hold")],
               propR=[(0, (lambda t: pp.MATCH(0) if t < 1.05 else pp.MATCH(1.0, int(t * 15) % 3), (0, 40), PI))])],
     scene_kw=lambda t: dict(lit=0), fx=flash(1.05, .4, (255, 220, 150), .5), res=1.9, blur=3, size="CU",
     desc="特写：嚓的一声，火柴亮了；火光映在葛铜脸上，他先一愣，然后笑了。", sfx=[(1.05, "strike"), (1.1, "chime")])
