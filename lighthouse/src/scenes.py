@@ -79,7 +79,8 @@ def smoke(x, y, t, seed, col=LAV, n=6, op=.5):
     return s
 
 # ---------------------------------------------------------------- A. lighthouse at night
-def _lighthouse_night(t=0.0, lit=0.0, beam=0.0):
+def _lighthouse_night(t=0.0, lit=0.0, beam=0.0, town=None):
+    town_on = town
     L = {}
     sky = fill(rect(0, 0, W, H), SKY_N1, 1, 0) + fill(rect(0, 900, W, H), SKY_N2, 2, 0)
     sky += stars(70, 1300, 3)
@@ -98,7 +99,7 @@ def _lighthouse_night(t=0.0, lit=0.0, beam=0.0):
         roof = [(x, 1470), (x, 1470 - h_), (x + w_ / 2, 1470 - h_ - r.uniform(15, 40)), (x + w_, 1470 - h_), (x + w_, 1470)]
         town += fill(roof, "#1a2759", int(x), 1) + ink(roof, 2, INK, int(x) + 1, taper=.1, op=.7)
         for k in range(2):
-            on = (lit > .5) or (r.random() < .4)
+            rv = r.random(); on = (rv < (town_on if town_on is not None else (1.0 if lit > .5 else .4)))
             wy = 1470 - h_ * r.uniform(.3, .7)
             town += fill(rect(x + w_ * .3, wy, x + w_ * .3 + 9, wy + 13), AMBER if on else "#24336c", int(x) + 7 + k, .5)
         x += w_ + r.uniform(4, 16)
@@ -165,7 +166,7 @@ def _lighthouse_night(t=0.0, lit=0.0, beam=0.0):
     return L
 
 # ---------------------------------------------------------------- B. boardroom (cold room, warm window beam)
-def _boardroom(t=0.0, beam_op=.55):
+def _boardroom(t=0.0, beam_op=.55, table_near=False, chairs=0):
     L = {}
     wall = fill(rect(0, 0, W, H), WALL_D, 100, 0)
     pat = ""
@@ -205,6 +206,12 @@ def _boardroom(t=0.0, beam_op=.55):
     L["far"] = far
     # mid: long table seen from the end, receding up
     mid = ""
+    for i in range(chairs):
+        cxh = [330, 650, 970][i]
+        ch = [(cxh - 80, 1260), (cxh - 70, 980), (cxh, 950), (cxh + 70, 980), (cxh + 80, 1260)]
+        mid += two_tone(ch, BRICK, BRICK_D, [(cxh + 10, 900), (cxh + 200, 900), (cxh + 200, 1300), (cxh + 30, 1300)], 145 + i)
+        mid += floral(cxh - 50, 1000, cxh + 50, 1230, 34, AMBER, BRICK_D, 147 + i, 6)
+    mid += "<!--T-->"
     top = [(260, 1250), (1040, 1250), (1300, 1900), (0, 1900)]
     mid += two_tone(top, WOOD, WOOD_D, [(650, 1200), (1400, 1200), (1400, 1950), (900, 1950)], 140)
     mid += clip(top, woodgrain(0, 1250, 1300, 1900, 54, 141, False, .55), 142)
@@ -216,9 +223,12 @@ def _boardroom(t=0.0, beam_op=.55):
     mid += shape(rect(608, 1100, 632, 1175), CREAM, 152, 2.6)
     fl = 1 + .15 * math.sin(t * 13)
     mid += halo(620, 1085, 70 * fl, AMBER_L, .5) + fill([(620, 1040 - 8 * fl), (632, 1085), (620, 1098), (608, 1085)], AMBER_L, 153, .5)
+    near = ""
+    if table_near:
+        i0 = mid.index("<!--T-->"); near += mid[i0:]; mid = mid[:i0]
     L["mid"] = mid
     # near: warm beam + dust + chair backs
-    near = fill([(250, 260), (440, 260), (1300, 1400), (1300, 2000), (1000, 2100)], AMBER_L, 160, 0, op=beam_op * .32)
+    near += fill([(250, 260), (440, 260), (1300, 1400), (1300, 2000), (1000, 2100)], AMBER_L, 160, 0, op=beam_op * .32)
     r = R(161)
     for i in range(40):
         x0, y0 = r.uniform(300, 1200), r.uniform(400, 1900)
@@ -229,7 +239,7 @@ def _boardroom(t=0.0, beam_op=.55):
     return L
 
 # ---------------------------------------------------------------- C. lamp workshop (day)
-def _workshop(t=0.0, crowd=0):
+def _workshop(t=0.0, crowd=0, table_near=False, lamps=1.0, night=0.0):
     L = {}
     sky = fill(rect(0, 0, W, H), "#7a4a5e", 200, 0)
     sky += fill(rect(0, 0, W, H), "#58598f", 201, 0, op=.6)
@@ -259,10 +269,11 @@ def _workshop(t=0.0, crowd=0):
         mid += ink([(lx, 0), (lx + sw, 1050)], 2.6, INK, 250 + j, taper=.02)
         cx = lx + sw
         lamp = [(cx - 50, 1060), (cx - 62, 1150), (cx - 40, 1210), (cx + 40, 1210), (cx + 62, 1150), (cx + 50, 1060)]
-        mid += halo(cx, 1140, 220, AMBER_L, .45)
-        mid += shape(lamp, AMBER, 260 + j, 3.6) + fill(ellipse(cx, 1140, 22, 34, 10), "#fff4cf", 263 + j, 1)
+        if lamps > .5: mid += halo(cx, 1140, 220, AMBER_L, .45)
+        mid += shape(lamp, AMBER if lamps > .5 else COB_L, 260 + j, 3.6) + fill(ellipse(cx, 1140, 22, 34, 10), "#fff4cf" if lamps > .5 else LAV, 263 + j, 1)
         mid += shape(rect(cx - 56, 1040, cx + 56, 1064), BRICK_D, 266 + j, 3)
     # long work table
+    mid += "<!--T-->"
     top = [(-50, 1600), (1350, 1560), (1350, 1700), (-50, 1740)]
     mid += two_tone(top, WOOD, WOOD_D, [(700, 1500), (1400, 1500), (1400, 1800), (850, 1800)], 270)
     mid += clip(top, woodgrain(-50, 1560, 1350, 1740, 45, 271, False, .5))
@@ -270,16 +281,19 @@ def _workshop(t=0.0, crowd=0):
     # tools: hammer, tongs, lamp frame
     mid += shape(rect(140, 1590, 330, 1606), WOOD_D, 273, 2.6) + shape(rect(300, 1570, 350, 1625), "#6a6f8c", 274, 3)
     mid += ink([(600, 1600), (700, 1580), (760, 1600)], 4, INK, 275) + ink([(600, 1606), (700, 1596), (760, 1612)], 4, INK, 276)
-    L["mid"] = mid
     near = ""
+    if table_near:
+        i0 = mid.index("<!--T-->"); near += mid[i0:]; mid = mid[:i0]
+    L["mid"] = mid
     for x0 in (60, 1180):
         near += two_tone(rect(x0, 1800, x0 + 70, 2350), WOOD_D, "#3e160e", rect(x0 + 35, 1780, x0 + 90, 2360), 280 + x0)
     near += dots(0, 1900, W, 2300, 60, 1.5, 4, AMBER_D, 285, .4)
+    if night: near += fill(rect(-60, -60, W + 60, H + 60), "#10194a", 286, 0, op=.5 * night)
     L["near"] = near
     return L
 
 # ---------------------------------------------------------------- D. harbor in fog (lamps going out)
-def _harbor_fog(t=0.0, lamps_on=1.0, boat=0.0):
+def _harbor_fog(t=0.0, lamps_on=1.0, boat=0.0, splash=0.0):
     L = {}
     sky = fill(rect(0, 0, W, H), "#2a3b78", 300, 0) + fill(rect(0, 700, W, H), "#3b4c8a", 301, 0)
     sky += halo(1000, 360, 200, LAV, .3) + fill(ellipse(1000, 360, 55, 55, 20), "#e8e2f2", 302, .4, op=.75)
@@ -296,6 +310,11 @@ def _harbor_fog(t=0.0, lamps_on=1.0, boat=0.0):
     hull = [(bx + c * (x - bx) - s * (y - by), by + s * (x - bx) + c * (y - by)) for x, y in hull]
     far += shape(hull, BRICK, 306, 3.2) + ink([(bx, by - 20), (bx + 30 * s, by - 150)], 3.6, INK, 307, taper=.05)
     far += fill([(bx + 30 * s, by - 150), (bx + 4, by - 30), (bx + 70, by - 40)], CREAM_D, 308, 1.2) if boat < .9 else ""
+    if splash > 0:
+        for k in range(9):
+            a = -math.pi / 2 + (k - 4) * .28
+            ln = 120 * splash * (1 + .3 * (k % 3))
+            far += ink([(870, 1180), (870 + ln * math.cos(a), 1180 + ln * math.sin(a))], 7 * (1 - splash) + 2, CREAM_L, 309 + k, taper=.5)
     L["far"] = far
     mid = ""
     # pier receding with lamp posts

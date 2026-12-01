@@ -33,6 +33,7 @@ EXPR = {
     "shock":   dict(disc=True, brow=(-.07, -.06), mouth="open", drop=.12, look=0),
     "sad":     dict(open=.45, pupil=.5, brow=(-.04, .035), mouth="frown", cd=.035, drop=0, look=-.3, gaze_down=True),
     "fear":    dict(disc=True, disc_r=.34, brow=(-.06, .01), mouth="grimace", drop=.03, look=0),
+    "talk":    dict(open=.7, pupil=.5, brow=(-.015, -.01), mouth="open", drop=.03, look=0),
     "joy":     dict(open=.22, happy=True, pupil=.6, brow=(-.03, -.03), mouth="grin", cd=-.06, drop=.02, look=0),
 }
 
@@ -70,7 +71,9 @@ def outline(c):
     return rt + _mirror(rt[-2:0:-1])
 
 def head(cname, ename, cx, cy, S, tilt=0.0, turn=0.0, look=None):
-    c = CHARS[cname]; e = dict(EXPR[ename])
+    nohat = ename.endswith("|nohat"); ename = ename.split("|")[0]
+    c = dict(CHARS[cname]); e = dict(EXPR[ename])
+    if nohat: c["hat"] = "none"; c["hair"] = "part_dark" if cname == "ai" else c["hair"]
     if look is not None: e["look"] = look
     h = H(c, e, cx, cy, S, tilt, turn)
     out = []
@@ -124,6 +127,9 @@ def head(cname, ename, cx, cy, S, tilt=0.0, turn=0.0, look=None):
         for i in range(6):
             yy = -.5 * c["hh"] + i * .035
             out.append(ink(h.T([(-c["tw"] * .8, yy + .1), (0, yy), (c["tw"] * .8, yy + .08)]), h.w(1.6), COB_L, h.seed(16), taper=.5, op=.55))
+    elif c["hair"] == "part_dark" and cname == "ai":   # bald pate with comb-over strands
+        for i in range(5):
+            out.append(ink(h.T([(-c["tw"] * .8, -.3 - i * .03), (0, -.45 - i * .012), (c["tw"] * .7, -.33 - i * .03)]), h.w(2.2), INK, h.seed(19), taper=.4))
     elif c["hair"] == "part_dark":
         L = [(-.02, -.53 * c["hh"]), (-c["tw"] * .7, -.5 * c["hh"]), (-c["tw"] * 1.08, -.3), (-c["tw"] * 1.04, -.05), (-c["tw"] * .9, -.22), (-c["tw"] * .5, -.34), (-.03, -.38)]
         R_ = [(.03, -.38), (c["tw"] * .5, -.36), (c["tw"] * .92, -.22), (c["tw"] * 1.05, -.05), (c["tw"] * 1.1, -.3), (c["tw"] * .7, -.52 * c["hh"]), (.02, -.53 * c["hh"])]
