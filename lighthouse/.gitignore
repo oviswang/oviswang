@@ -1,3 +1,6 @@
 __pycache__/
 *.svg
 out/stills/
+out/shots/
+out/render.log
+audio/l*.wav
